@@ -186,6 +186,8 @@ pub fn check(path: &str, content: &[u8]) -> Vec<String> {
     let community_source = path.starts_with("tools/community/")
         && matches!(ext.as_deref(), Some("js" | "html" | "sql" | "jsonc"));
     let allowed = path == "tools/macos/prewarm-window.swift"
+        // This fork's own small launcher window: one source we wrote.
+        || path == "tools/macos/lanzador/lanzador.swift"
         || readme_art
         || community_source
         || launcher_source
