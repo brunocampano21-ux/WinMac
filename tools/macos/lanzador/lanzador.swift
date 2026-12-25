@@ -230,13 +230,14 @@ final class Lanzador: NSObject, NSApplicationDelegate {
         let ajustes = NSButton(title: "Ajustes avanzados", target: self, action: #selector(verAvanzados))
         let otros = NSStackView(views: [cerrar, resumen, historial, ajustes])
         otros.spacing = 10
-        otros.edgeInsets = NSEdgeInsets(top: 0, left: 24, bottom: 0, right: 24)
 
         todo = NSStackView(views: [perfil, arm, jugar, otros, avanzados])
         todo.orientation = .vertical
         todo.alignment = .centerX
         todo.spacing = 16
         todo.edgeInsets = NSEdgeInsets(top: 24, left: 24, bottom: 24, right: 24)
+        // La ventana, 48 puntos mas ancha que la fila de botones, para que no toquen los bordes.
+        todo.widthAnchor.constraint(greaterThanOrEqualTo: otros.widthAnchor, constant: 48).isActive = true
 
         ventana = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 420, height: 220),
                            styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
