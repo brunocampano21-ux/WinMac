@@ -36,11 +36,14 @@ let video: [Ajuste] = [
         vari("1920 x 1080", "WINMAC_OUTPUT=1920x1080")], porPerfil: [0, 0, 0]),
     Ajuste(nombre: "Resolucion interna", opciones: [
         vari("Rendimiento", "WINMAC_UPSCALER_MODE=50%"), vari("Equilibrado", ""),
-        vari("Calidad", "WINMAC_UPSCALER_MODE=quality"), vari("Minima (borroso)", "WINMAC_RENDER_SCALE=0.4")], porPerfil: [1, 1, 1]),
+        vari("Calidad", "WINMAC_UPSCALER_MODE=quality"), vari("Minima (borroso)", "WINMAC_RENDER_SCALE=0.4")], porPerfil: [1, 1, 2]),
     Ajuste(nombre: "Nitidez", opciones: [
         vari("0.2", "WINMAC_METALFX_SHARPNESS=0.2"), vari("0.4", "WINMAC_METALFX_SHARPNESS=0.4"),
         vari("0.6", "WINMAC_METALFX_SHARPNESS=0.6"), vari("0.8", "WINMAC_METALFX_SHARPNESS=0.8")], porPerfil: [1, 1, 1]),
-    Ajuste(nombre: "V-Sync", opciones: [vari("Si", "WINMAC_METAL_DISPLAY_SYNC=1"), vari("No", "WINMAC_METAL_DISPLAY_SYNC=0")], porPerfil: [0, 0, 0]),
+    Ajuste(nombre: "Limite de FPS", opciones: [
+        ini("30", "frame_rate", "30"), ini("40", "frame_rate", "40"), ini("60", "frame_rate", "60")], porPerfil: [2, 2, 2]),
+    Ajuste(nombre: "Frame generation", opciones: [
+        ini("Si", "frame_generation", "on"), ini("No", "frame_generation", "off")], porPerfil: [0, 0, 0]),
     Ajuste(nombre: "Gente y trafico", opciones: [
         vari("Muy poca", "WINMAC_CROWD_DENSITY=0.1 WINMAC_TRAFFIC_DENSITY=0.1"),
         vari("Media", "WINMAC_CROWD_DENSITY=0.5 WINMAC_TRAFFIC_DENSITY=0.5"),
@@ -48,54 +51,20 @@ let video: [Ajuste] = [
     Ajuste(nombre: "Distancia de dibujado", opciones: [
         vari("Corta", "WINMAC_DRAW_SCALE=0.5"), vari("Normal", "WINMAC_DRAW_SCALE=0.7"),
         vari("Completa", "WINMAC_DRAW_SCALE=1")], porPerfil: [0, 1, 2]),
-    Ajuste(nombre: "Luz de relleno", opciones: [
-        vari("Sin brillos", "WINMAC_AMBIENT_FLOOR=0.10 WINMAC_AMBIENT_MIX=0.2,1.2,0.2,1.5"),
-        vari("La de WinMac", "")], porPerfil: [0, 0, 0]),
-    Ajuste(nombre: "Limite de FPS", opciones: [
-        vari("No tocar", ""), ini("30", "frame_rate", "30"), ini("40", "frame_rate", "40"),
-        ini("60", "frame_rate", "60")], porPerfil: [0, 0, 0]),
-    Ajuste(nombre: "Frame generation", opciones: [
-        vari("No tocar", ""), ini("Si", "frame_generation", "on"), ini("No", "frame_generation", "off")], porPerfil: [0, 0, 0]),
-    Ajuste(nombre: "Modo accion (prueba)", opciones: [
-        vari("No", ""), vari("Si", "WINMAC_DEPTH_TWIN_POOL=1 WINMAC_METAL_EVICT_IDLE_WRAPS=1 WINMAC_UPLOAD_ASSIST=1 WINMAC_METALFX_FG_HITCH_SKIP=1")], porPerfil: [0, 0, 0]),
-    Ajuste(nombre: "Lectura del mando", opciones: [
-        vari("Normal", ""), vari("Directa (prueba)", "WINMAC_XINPUT_ASYNC=0")], porPerfil: [0, 0, 0]),
-    Ajuste(nombre: "Audio sin girar (prueba)", opciones: [
-        vari("No", ""), vari("Si", "WINMAC_AUDIO_SLEEP0_NAP=1 WINMAC_AUDIO_DIAG=1")], porPerfil: [0, 0, 0]),
-    Ajuste(nombre: "Ahorro de memoria", opciones: [
-        vari("No", ""), vari("Si", "WINMAC_STREAM_BUDGET=3000")], porPerfil: [1, 1, 1]),
-    Ajuste(nombre: "Anti-congelones", opciones: [
-        vari("No", ""), vari("Si", "WINMAC_METAL4_CMD=0")], porPerfil: [1, 1, 1]),
-    Ajuste(nombre: "Fisica (rio)", opciones: [
+    Ajuste(nombre: "Fisica del rio", opciones: [
         vari("Como ahora", ""), vari("La del juego", "WINMAC_TIME_STEP_MAX=")], porPerfil: [0, 0, 0]),
-    Ajuste(nombre: "Estabilidad M4", opciones: [
-        vari("No", ""), vari("Si", "WINMAC_NATIVE_ATOMICS=0 WINMAC_MTL4_ALIAS_VISIBILITY=0")], porPerfil: [1, 1, 1]),
-    Ajuste(nombre: "Antiparpadeo lejano", opciones: [
-        vari("Si", ""), vari("No (mas fps)", "WINMAC_WAIT_FOR_CULL=0")], porPerfil: [0, 0, 0]),
 ]
 
-func reesc(_ n: String, _ valor: String, _ extra: String = "") -> Opcion {
-    Opcion(nombre: n, campos: "", env: extra, ini: "s/^upscaler = .*/upscaler = \(valor)/")
-}
-
-let experto: [Ajuste] = [
-    Ajuste(nombre: "Suavizado / reescalado", opciones: [
-        reesc("MetalFX temporal", "temporal"), reesc("MetalFX espacial", "spatial"),
-        reesc("Bilineal (sin suavizar)", "bilinear"), reesc("El del juego", "default", "WINMAC_UPSCALER=own")],
-        porPerfil: [0, 0, 0]),
-    tres("Afilado del juego", "sharpen_intensity=0", "sharpen_intensity=0.5", [2, 2, 2]),
-    tres("Texturas de personas", "ped_max_texture_quality=0", "ped_max_texture_quality=1", [2, 2, 2]),
-    dos("Texturas de accesorios", "ped_prop_max_texture_quality=1", [1, 1, 1]),
-    dos("Texturas de vehiculos", "vehicle_max_texture_quality=0", [1, 1, 1]),
-    tres("Ocultar objetos pequenos", "small_cull_threshold=4", "small_cull_threshold=2", [2, 2, 2]),
-    dos("Carga de texturas suave", "max_tex_upgrades_per_frame=2", [1, 1, 1]),
-    dos("Destellos de luz", "lens_flares_screen_res_div_exponent=3", [1, 1, 1]),
-    dos("Danos visibles", "damage_models_enabled=0", [1, 1, 1]),
-    dos("Calculo en paralelo GPU", "async_compute_enabled=0", [1, 1, 1]),
+// Lo que ya sabemos que va bien en este Mac: siempre activado y sin boton.
+let fijos = [
+    "WINMAC_STREAM_BUDGET=3000", "WINMAC_METAL_GOVERNOR=1", "WINMAC_PROMPTS=playstation",
+    "WINMAC_METAL_DISPLAY_SYNC=1", "WINMAC_METAL4_CMD=0",
+    "WINMAC_NATIVE_ATOMICS=0", "WINMAC_MTL4_ALIAS_VISIBILITY=0",
+    "WINMAC_AMBIENT_FLOOR=0.10", "WINMAC_AMBIENT_MIX=0.2,1.2,0.2,1.5",
 ]
 
 let graficos: [Ajuste] = [
-    dos("Calidad de texturas", "texture_quality=0", [1, 1, 1]),
+    dos("Calidad de texturas", "texture_quality=0", [0, 1, 1]),
     dos("Calidad de iluminacion", "lighting_quality=0", [0, 1, 1]),
     dos("Iluminacion global", "global_illumination_quality=0", [0, 1, 1]),
     dos("Calidad de sombras", "directional_shadow_quality=0", [1, 1, 1]),
@@ -219,54 +188,56 @@ PY
 
 final class Lanzador: NSObject, NSApplicationDelegate {
     var ventana: NSWindow!
-    let perfil = NSPopUpButton()
+    var perfil: NSSegmentedControl!
+    var avanzados: NSStackView!
+    var todo: NSStackView!
     var menus: [NSPopUpButton] = []
-    let todos: [Ajuste] = video + graficos + avanzado + experto
-    let arm = NSButton(checkboxWithTitle: "Modo ARM64 (experimental)", target: nil, action: nil)
-    let jugo = NSButton(checkboxWithTitle: "Exprimir mi M4 (prueba)", target: nil, action: nil)
+    let todos: [Ajuste] = video + graficos + avanzado
+    let arm = NSButton(checkboxWithTitle: "ARM64: mas fps, mejor en sesiones cortas", target: nil, action: nil)
     let memoria = UserDefaults.standard
+    let nombres = ["Rendimiento", "Equilibrado", "Bonito"]
 
     func applicationDidFinishLaunching(_ n: Notification) {
-        perfil.addItems(withTitles: ["Rendimiento", "Equilibrado", "Fabrica", "Personalizado", "Maximo rendimiento"])
-        perfil.target = self
-        perfil.action = #selector(aplicarPerfil)
+        perfil = NSSegmentedControl(labels: nombres, trackingMode: .selectOne, target: self, action: #selector(aplicarPerfil))
         for a in todos {
             let m = NSPopUpButton()
             m.addItems(withTitles: a.opciones.map { $0.nombre })
-            let guardado = memoria.object(forKey: "v2." + a.nombre) as? Int ?? a.porPerfil[0]
+            let guardado = memoria.object(forKey: "v3." + a.nombre) as? Int ?? a.porPerfil[0]
             m.selectItem(at: max(0, min(guardado, a.opciones.count - 1)))
             m.target = self
             m.action = #selector(cambioManual)
             menus.append(m)
         }
-        perfil.selectItem(at: memoria.object(forKey: "v2.perfil") as? Int ?? 0)
+        perfil.selectedSegment = memoria.object(forKey: "v3.perfil") as? Int ?? 0
         arm.state = memoria.bool(forKey: "arm") ? .on : .off
-        jugo.state = memoria.bool(forKey: "jugo") ? .on : .off
 
         let a = video.count
         let b = a + graficos.count
-        let cuerpo = NSStackView(views: [
-            columna("VIDEO", 0, a), columna("GRAFICOS", a, b), columna("AVANZADO", b, b + avanzado.count), columna("EXPERTO (sin probar)", b + avanzado.count, todos.count),
+        avanzados = NSStackView(views: [
+            columna("VIDEO", 0, a), columna("GRAFICOS", a, b), columna("DETALLE", b, todos.count),
         ])
-        cuerpo.alignment = .top
-        cuerpo.spacing = 20
-        let jugar = NSButton(title: "Jugar", target: self, action: #selector(empezar))
-        jugar.keyEquivalent = "\r"
-        let cerrar = NSButton(title: "Cerrar juego", target: self, action: #selector(parar))
-        let historial = NSButton(title: "Historial", target: self, action: #selector(verHistorial))
-        let resumen = NSButton(title: "Informe", target: self, action: #selector(verInforme))
-        let botones = NSStackView(views: [jugo, arm, historial, resumen, cerrar, jugar])
-        botones.spacing = 16
-        let arriba = NSStackView(views: [NSTextField(labelWithString: "Perfil"), perfil])
-        let nota = NSTextField(labelWithString: "Desenfoques: fn + F10 en el juego. Los cambios se aplican al pulsar Jugar.")
-        nota.textColor = .secondaryLabelColor
-        let todo = NSStackView(views: [arriba, cuerpo, botones, nota])
-        todo.orientation = .vertical
-        todo.alignment = .leading
-        todo.spacing = 16
-        todo.edgeInsets = NSEdgeInsets(top: 20, left: 20, bottom: 20, right: 20)
+        avanzados.alignment = .top
+        avanzados.spacing = 20
+        avanzados.isHidden = true
 
-        ventana = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 980, height: 500),
+        let jugar = NSButton(title: "JUGAR", target: self, action: #selector(empezar))
+        jugar.keyEquivalent = "\r"
+        jugar.controlSize = .large
+        jugar.widthAnchor.constraint(equalToConstant: 280).isActive = true
+        let cerrar = NSButton(title: "Cerrar juego", target: self, action: #selector(parar))
+        let resumen = NSButton(title: "Informe", target: self, action: #selector(verInforme))
+        let historial = NSButton(title: "Historial", target: self, action: #selector(verHistorial))
+        let ajustes = NSButton(title: "Ajustes avanzados", target: self, action: #selector(verAvanzados))
+        let otros = NSStackView(views: [cerrar, resumen, historial, ajustes])
+        otros.spacing = 10
+
+        todo = NSStackView(views: [perfil, arm, jugar, otros, avanzados])
+        todo.orientation = .vertical
+        todo.alignment = .centerX
+        todo.spacing = 16
+        todo.edgeInsets = NSEdgeInsets(top: 24, left: 24, bottom: 24, right: 24)
+
+        ventana = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 420, height: 220),
                            styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
         ventana.title = "Mi Lanzador"
         ventana.contentView = todo
@@ -274,6 +245,14 @@ final class Lanzador: NSObject, NSApplicationDelegate {
         ventana.center()
         ventana.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
+    }
+
+    @objc func verAvanzados() {
+        avanzados.isHidden.toggle()
+        let arriba = NSPoint(x: ventana.frame.minX, y: ventana.frame.maxY)
+        todo.layoutSubtreeIfNeeded()
+        ventana.setContentSize(todo.fittingSize)
+        ventana.setFrameTopLeftPoint(arriba)
     }
 
     func columna(_ titulo: String, _ desde: Int, _ hasta: Int) -> NSStackView {
@@ -294,63 +273,42 @@ final class Lanzador: NSObject, NSApplicationDelegate {
     }
 
     @objc func aplicarPerfil() {
-        let p = perfil.indexOfSelectedItem
-        if p == 3 { return }
-        let maximo = p == 4
-        for (i, a) in todos.enumerated() {
-            var indice = a.porPerfil[maximo ? 0 : p]
-            if maximo {
-                switch a.nombre {
-                case "Resolucion interna": indice = 3       // Minima
-                case "Nitidez": indice = 2                  // 0.6, para compensar el borroso
-                case "Calidad de texturas", "Calidad de sombras", "Sombras suaves", "Calidad de decals",
-                     "Dispersion en la piel", "Calidad de pelaje", "Nitidez de texturas": indice = 0
-                case "Frame generation": indice = 1         // Si
-                case "Antiparpadeo lejano": indice = 1      // No
-                default: break
-                }
-            }
-            menus[i].selectItem(at: indice)
-        }
-        jugo.state = maximo ? .on : .off
+        let p = perfil.selectedSegment
+        if p < 0 { return }
+        for (i, a) in todos.enumerated() { menus[i].selectItem(at: a.porPerfil[p]) }
     }
 
-    @objc func cambioManual() { perfil.selectItem(at: 3) }
+    // Al tocar un ajuste ya no es ninguno de los tres perfiles.
+    @objc func cambioManual() { perfil.selectedSegment = -1 }
 
     @objc func empezar() {
         var campos: [String] = []
         var cambios: [String] = []
-        var env: [String] = ["WINMAC_STREAM_BUDGET=3500", "WINMAC_METAL_GOVERNOR=1", "WINMAC_PROMPTS=playstation", "WINMAC_FRAME_RATE=30"]
+        var env: [String] = fijos
         for (i, a) in todos.enumerated() {
             let o = a.opciones[menus[i].indexOfSelectedItem]
             if !o.campos.isEmpty { campos.append(o.campos) }
             if !o.env.isEmpty { env.append(o.env) }
             if !o.ini.isEmpty { cambios.append("-e '" + o.ini + ";'") }
-            memoria.set(menus[i].indexOfSelectedItem, forKey: "v2." + a.nombre)
+            memoria.set(menus[i].indexOfSelectedItem, forKey: "v3." + a.nombre)
         }
-        memoria.set(perfil.indexOfSelectedItem, forKey: "v2.perfil")
+        memoria.set(perfil.selectedSegment, forKey: "v3.perfil")
         memoria.set(arm.state == .on, forKey: "arm")
         if !campos.isEmpty { env.append("WINMAC_TITLE_SET=" + campos.joined(separator: ",")) }
-        memoria.set(jugo.state == .on, forKey: "jugo")
-        // Van al final para ganar a los demas ajustes, y tambien a la precarga.
-        var modo = arm.state == .on ? "WINMAC_WINE_ARM64=1" : ""
-        if jugo.state == .on {
-            modo += " WINMAC_SUBRENDER_WORKERS=5 WINMAC_NATIVE_F16=1 WINMAC_WAIT_FOR_CULL=0"
-        }
+        let modo = arm.state == .on ? "WINMAC_WINE_ARM64=1" : ""
         let ajustes = env.joined(separator: " ")
         var menuF10 = ""
         if !cambios.isEmpty {
             menuF10 = "find ~/Library/Application\\ Support/WinMac/Saves -name settings.ini -exec perl -pi "
                 + cambios.joined(separator: " ") + " {} +"
         }
-        var etiqueta = "perfil=\(perfil.titleOfSelectedItem ?? "?")"
-        let anotados = ["Resolucion interna": "res", "Modo accion (prueba)": "accion", "Anti-congelones": "anticongelones",
-                        "Ahorro de memoria": "ahorro", "Gente y trafico": "gente"]
+        let p = perfil.selectedSegment
+        var etiqueta = "perfil=" + (p < 0 ? "Personalizado" : nombres[p])
+        let anotados = ["Resolucion interna": "res", "Gente y trafico": "gente"]
         for (i, a) in todos.enumerated() {
             if let corto = anotados[a.nombre] { etiqueta += " \(corto)=\(a.opciones[menus[i].indexOfSelectedItem].nombre)" }
         }
         if arm.state == .on { etiqueta += " arm64" }
-        if jugo.state == .on { etiqueta += " exprimir" }
         let inicio = """
         #!/bin/zsh -i
         source ~/winmac-funciones.zsh
