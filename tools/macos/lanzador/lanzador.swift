@@ -68,6 +68,8 @@ let video: [Ajuste] = [
         vari("No", ""), vari("Si", "WINMAC_METAL4_CMD=0")], porPerfil: [1, 1, 1]),
     Ajuste(nombre: "Fisica (rio)", opciones: [
         vari("Como ahora", ""), vari("La del juego", "WINMAC_TIME_STEP_MAX=")], porPerfil: [0, 0, 0]),
+    Ajuste(nombre: "Estabilidad M4", opciones: [
+        vari("No", ""), vari("Si", "WINMAC_NATIVE_ATOMICS=0 WINMAC_MTL4_ALIAS_VISIBILITY=0")], porPerfil: [1, 1, 1]),
     Ajuste(nombre: "Antiparpadeo lejano", opciones: [
         vari("Si", ""), vari("No (mas fps)", "WINMAC_WAIT_FOR_CULL=0")], porPerfil: [0, 0, 0]),
 ]
