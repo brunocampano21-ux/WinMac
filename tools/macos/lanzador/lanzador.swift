@@ -231,6 +231,7 @@ final class Lanzador: NSObject, NSApplicationDelegate {
         ])
         avanzados.alignment = .top
         avanzados.spacing = 20
+        avanzados.edgeInsets = NSEdgeInsets(top: 0, left: 24, bottom: 8, right: 24)
         avanzados.isHidden = true
 
         let jugar = NSButton(title: "JUGAR", target: self, action: #selector(empezar))
