@@ -186,6 +186,19 @@ except OSError:
 PY
 """#
 
+// Con el juego congelado y sin cerrarlo: guarda donde esta cada hilo, para saber que se ha atascado.
+let colgado = #"""
+#!/bin/zsh
+P=$(LC_ALL=C ps -Ao pid=,pcpu=,command= | grep -i 'winmac\.exe' | grep -v grep | LC_ALL=C sort -k2 -rn | head -1 | awk '{print $1}')
+[[ -n $P ]] || { echo "El juego no esta abierto."; exit 1; }
+cp ~/winmac-app.log ~/colgado-registro.log
+echo "Escribe tu contrasena (no se ve al escribirla) y espera. NO cierres el juego todavia."
+sudo sample $P 5 -file ~/colgado.txt || { echo "No se pudo hacer la foto."; exit 1; }
+sudo chown $(whoami) ~/colgado.txt
+ls -lh ~/colgado.txt
+echo "Hecho. Ya puedes cerrar el juego y avisar en el chat."
+"""#
+
 final class Lanzador: NSObject, NSApplicationDelegate {
     var ventana: NSWindow!
     var perfil: NSSegmentedControl!
@@ -227,8 +240,9 @@ final class Lanzador: NSObject, NSApplicationDelegate {
         let cerrar = NSButton(title: "Cerrar juego", target: self, action: #selector(parar))
         let resumen = NSButton(title: "Informe", target: self, action: #selector(verInforme))
         let historial = NSButton(title: "Historial", target: self, action: #selector(verHistorial))
+        let atascado = NSButton(title: "Se ha colgado", target: self, action: #selector(verColgado))
         let ajustes = NSButton(title: "Ajustes avanzados", target: self, action: #selector(verAvanzados))
-        let otros = NSStackView(views: [cerrar, resumen, historial, ajustes])
+        let otros = NSStackView(views: [cerrar, atascado, resumen, historial, ajustes])
         otros.spacing = 10
 
         todo = NSStackView(views: [perfil, arm, jugar, otros, avanzados])
@@ -337,6 +351,8 @@ final class Lanzador: NSObject, NSApplicationDelegate {
         try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
         NSWorkspace.shared.open(url)
     }
+
+    @objc func verColgado() { abrirEnTerminal(colgado, "colgado.command") }
 
     @objc func verInforme() { abrirEnTerminal(informe, "informe.command") }
 
