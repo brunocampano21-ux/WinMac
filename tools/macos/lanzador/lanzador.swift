@@ -61,6 +61,8 @@ let fijos = [
     "WINMAC_METAL_DISPLAY_SYNC=1", "WINMAC_METAL4_CMD=0",
     "WINMAC_NATIVE_ATOMICS=0", "WINMAC_MTL4_ALIAS_VISIBILITY=0",
     "WINMAC_AMBIENT_FLOOR=0.10", "WINMAC_AMBIENT_MIX=0.2,1.2,0.2,1.5",
+    // Sin repasar los 26.000 shaders del juego antes de arrancar: se preparan al jugar y al cerrar.
+    "WINMAC_PREWARM=0",
 ]
 
 let graficos: [Ajuste] = [
@@ -346,7 +348,7 @@ final class Lanzador: NSObject, NSApplicationDelegate {
         parar
         """
         let fin = """
-        plow calentar WINMAC_PREWARM=recent \(modo)
+        plow calentar \(ajustes) WINMAC_PREWARM=recent \(modo)
         evaluar app 2>&1 | head -1
         """
         abrirEnTerminal(inicio + "\n" + registro + "\n" + fin, "partida.command")
