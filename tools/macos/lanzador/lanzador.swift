@@ -137,6 +137,78 @@ fi
 rm -f $TERMICO
 """#
 
+// Resume el registro de la ultima partida en unas lineas y las copia al portapapeles.
+let informe = #"""
+#!/bin/zsh
+python3 - <<'PY'
+import collections, glob, os, re, subprocess
+home = os.path.expanduser("~")
+logs = [f for f in glob.glob(home + "/winmac-*.log") if "calentar" not in f]
+if not logs:
+    raise SystemExit("No hay ningun registro de partidas.")
+path = max(logs, key=os.path.getmtime)
+ansi = re.compile(r"\x1b\[[0-9;]*m")
+num = lambda line, key: float(m.group(1)) if (m := re.search(r"\b" + key + r"=([0-9.]+)", line)) else 0.0
+frames, thermal, errors, warns, kinds = [], collections.Counter(), collections.Counter(), collections.Counter(), collections.Counter()
+mem, mem_max, pool, budget, lines = 0.0, 0.0, 0.0, 0.0, 0
+with open(path, errors="replace") as log:
+    for line in log:
+        lines += 1
+        line = ansi.sub("", line.rstrip("\n"))
+        if "metal frame summary" in line:
+            frames.append({k: num(line, k) for k in ("fps", "frame_ms", "gpu_ms", "upload_ms", "gpu_errors", "hitches", "skipped", "worst_ms", "unmap_wait_ms")})
+            continue
+        if m := re.search(r"thermal pressure level (\d)", line):
+            thermal[m.group(1)] += 1
+        if m := re.search(r"memory at .*device ([0-9.]+) GiB allocated of ([0-9.]+) GiB", line):
+            mem_max, mem = float(m.group(2)), max(mem, float(m.group(1)))
+        if m := re.search(r"by the title's \(g_mem_stream_pool_used, budget ([0-9.]+) MB", line):
+            budget = float(m.group(1))
+        if m := re.search(r"([0-9.]+) MB by the title's", line):
+            pool = max(pool, float(m.group(1)))
+        for k in re.findall(r"kIOGPUCommandBufferCallbackError(\w+)", line):
+            kinds[k] += 1
+        bad = " ERROR " in line or re.search(r"winmac_metal:.*(failed|error)|panicked|out of memory", line, re.I)
+        warn = " WARN " in line
+        if bad or warn:
+            text = re.sub(r"^\S+Z\s+(ERROR|WARN)\s+", "", line).replace(home, "~")
+            text = re.sub(r"0x[0-9a-f]+|\d+", "N", text)[:150]
+            (errors if bad else warns)[text] += 1
+med = lambda v: sorted(v)[len(v) // 2] if v else 0
+low = lambda v: sorted(v)[len(v) // 10] if v else 0
+col = lambda rows, k: [r[k] for r in rows]
+out = ["== INFORME %s (%d lineas de registro)" % (os.path.basename(path), lines)]
+if frames:
+    out.append("duracion %d min | fps mediana %.1f, flojos %.1f" % (len(frames) * 5 // 60, med(col(frames, "fps")), low(col(frames, "fps"))))
+    out.append("fotograma %.0f ms | grafica %.0f ms | subida de datos %.0f ms | esperas %.0f ms" % (
+        med(col(frames, "frame_ms")), med(col(frames, "gpu_ms")), med(col(frames, "upload_ms")), med(col(frames, "unmap_wait_ms"))))
+    out.append("errores de grafica %d | tirones %d | dibujos saltados %d | peor fotograma %.0f ms | parones de mas de 1 s: %d" % (
+        max(col(frames, "gpu_errors")), sum(col(frames, "hitches")), sum(col(frames, "skipped")), max(col(frames, "worst_ms")), sum(f > 1000 for f in col(frames, "frame_ms"))))
+    out.append("por tramos (minuto: fps / fotograma ms / grafica ms)")
+    step = max(1, -(-len(frames) // 8))
+    for i in range(0, len(frames), step):
+        part = frames[i:i + step]
+        out.append("  %3d: %5.1f / %4.0f / %3.0f" % (i * 5 // 60, med(col(part, "fps")), med(col(part, "frame_ms")), med(col(part, "gpu_ms"))))
+else:
+    out.append("sin medidas de fotogramas")
+out.append("calor (cambios a nivel 0/1/2/3): %d/%d/%d/%d" % tuple(thermal[str(i)] for i in range(4)))
+out.append("memoria de grafica maxima %.1f de %.1f GB | texturas en carga %.0f de %.0f MB" % (mem, mem_max, pool, budget))
+if kinds:
+    out.append("tipos de fallo de grafica: " + ", ".join("%s %d" % kv for kv in kinds.most_common()))
+for title, found, n in (("errores", errors, 5), ("avisos", warns, 5)):
+    if found:
+        out.append("%s mas repetidos:" % title)
+        out += ["  %dx %s" % (c, t) for t, c in found.most_common(n)]
+text = "\n".join(out)
+print(text)
+try:
+    subprocess.run(["pbcopy"], input=text.encode(), check=True)
+    print("\nYa esta copiado: pegalo en el chat.")
+except OSError:
+    pass
+PY
+"""#
+
 final class Lanzador: NSObject, NSApplicationDelegate {
     var ventana: NSWindow!
     let perfil = NSPopUpButton()
@@ -174,7 +246,8 @@ final class Lanzador: NSObject, NSApplicationDelegate {
         jugar.keyEquivalent = "\r"
         let cerrar = NSButton(title: "Cerrar juego", target: self, action: #selector(parar))
         let historial = NSButton(title: "Historial", target: self, action: #selector(verHistorial))
-        let botones = NSStackView(views: [jugo, arm, historial, cerrar, jugar])
+        let resumen = NSButton(title: "Informe", target: self, action: #selector(verInforme))
+        let botones = NSStackView(views: [jugo, arm, historial, resumen, cerrar, jugar])
         botones.spacing = 16
         let arriba = NSStackView(views: [NSTextField(labelWithString: "Perfil"), perfil])
         let nota = NSTextField(labelWithString: "Desenfoques: fn + F10 en el juego. Los cambios se aplican al pulsar Jugar.")
@@ -296,6 +369,8 @@ final class Lanzador: NSObject, NSApplicationDelegate {
         try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
         NSWorkspace.shared.open(url)
     }
+
+    @objc func verInforme() { abrirEnTerminal(informe, "informe.command") }
 
     @objc func verHistorial() {
         let guion = """
