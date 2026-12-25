@@ -279,8 +279,14 @@ final class Lanzador: NSObject, NSApplicationDelegate {
             filas.append([etiqueta, menus[i]])
         }
         let rejilla = NSGridView(views: filas)
-        rejilla.rowSpacing = 4
+        // Cada fila con la misma altura, mayor que la de un menu, para que no se monten.
+        rejilla.rowSpacing = 6
+        for i in 0..<rejilla.numberOfRows {
+            rejilla.row(at: i).height = 26
+            rejilla.row(at: i).yPlacement = .center
+        }
         rejilla.setContentHuggingPriority(.required, for: .vertical)
+        rejilla.setContentCompressionResistancePriority(.required, for: .vertical)
         let cabecera = NSTextField(labelWithString: titulo)
         cabecera.font = NSFont.boldSystemFont(ofSize: 13)
         let pila = NSStackView(views: [cabecera, rejilla])
