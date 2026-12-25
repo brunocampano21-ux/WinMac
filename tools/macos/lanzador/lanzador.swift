@@ -230,6 +230,7 @@ final class Lanzador: NSObject, NSApplicationDelegate {
         let ajustes = NSButton(title: "Ajustes avanzados", target: self, action: #selector(verAvanzados))
         let otros = NSStackView(views: [cerrar, resumen, historial, ajustes])
         otros.spacing = 10
+        otros.edgeInsets = NSEdgeInsets(top: 0, left: 24, bottom: 0, right: 24)
 
         todo = NSStackView(views: [perfil, arm, jugar, otros, avanzados])
         todo.orientation = .vertical
