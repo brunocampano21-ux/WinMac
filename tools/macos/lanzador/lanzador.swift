@@ -55,6 +55,8 @@ let video: [Ajuste] = [
         vari("Normal", ""), vari("Grande (prueba)", "WINMAC_AUDIO_CUSHION_MS=60")], porPerfil: [0, 0, 0]),
     Ajuste(nombre: "Preparar shaders al arrancar", opciones: [
         vari("Si (menos cortes)", ""), vari("No (arranca antes)", "WINMAC_PREWARM=0")], porPerfil: [0, 0, 0]),
+    Ajuste(nombre: "Prioridad de hilos (v0.1.18)", opciones: [
+        vari("No", ""), vari("Si (prueba)", "WINMAC_METAL_THREAD_PRIORITY=1")], porPerfil: [0, 0, 0]),
     Ajuste(nombre: "Fisica del rio", opciones: [
         vari("Como ahora", ""), vari("La del juego", "WINMAC_TIME_STEP_MAX=")], porPerfil: [0, 0, 0]),
 ]
@@ -332,7 +334,8 @@ final class Lanzador: NSObject, NSApplicationDelegate {
         let p = perfil.selectedSegment
         var etiqueta = "perfil=" + (p < 0 ? "Personalizado" : nombres[p])
         let anotados = ["Resolucion interna": "res", "Gente y trafico": "gente",
-                        "Colchon de sonido": "colchon", "Limite de FPS": "limite"]
+                        "Colchon de sonido": "colchon", "Limite de FPS": "limite",
+                        "Prioridad de hilos (v0.1.18)": "prioridad"]
         for (i, a) in todos.enumerated() {
             if let corto = anotados[a.nombre] { etiqueta += " \(corto)=\(a.opciones[menus[i].indexOfSelectedItem].nombre)" }
         }
