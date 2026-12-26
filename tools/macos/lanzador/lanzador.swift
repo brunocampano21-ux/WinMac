@@ -58,7 +58,7 @@ let video: [Ajuste] = [
     Ajuste(nombre: "Prioridad de hilos (v0.1.18)", opciones: [
         vari("No", ""), vari("Si (prueba)", "WINMAC_METAL_THREAD_PRIORITY=1")], porPerfil: [0, 0, 0]),
     Ajuste(nombre: "Lectura del mando", opciones: [
-        vari("Normal", ""), vari("PS5 nativa (prueba)", "WINMAC_DUALSENSE=1 WINMAC_DUALSENSE_FEEDBACK=0"),
+        vari("Normal", ""), vari("PS4/PS5 nativa (prueba)", "WINMAC_DUALSENSE=1 WINMAC_DUALSENSE_FEEDBACK=0"),
         vari("Directa (prueba)", "WINMAC_XINPUT_ASYNC=0")], porPerfil: [0, 0, 0]),
     Ajuste(nombre: "Fisica del rio", opciones: [
         vari("Como ahora", ""), vari("La del juego", "WINMAC_TIME_STEP_MAX=")], porPerfil: [0, 0, 0]),
