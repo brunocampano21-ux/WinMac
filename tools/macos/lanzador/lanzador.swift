@@ -100,7 +100,7 @@ let registro = #"""
 resumen=$(perl -pe 's/\e\[[0-9;]*m//g' ~/winmac-app.log 2>/dev/null | grep -a "metal frame summary")
 if [[ -n $resumen ]]; then
   n=$(print -r -- "$resumen" | wc -l | tr -d ' ')
-  resumen=$(print -r -- "$resumen" | LC_ALL=C awk '{ f=$0; sub(/.* fps=/,"",f); g=$0; sub(/.* gpu_ms=/,"",g); if (!(f+0 > 40 && g+0 < 20 && /gpu_ms=/)) print }')
+  resumen=$(print -r -- "$resumen" | LC_ALL=C awk '{ f=$0; sub(/.* fps=/,"",f); g=$0; sub(/.* gpu_ms=/,"",g); if (!(f+0 > 25 && g+0 < 20 && /gpu_ms=/)) print }')
   n=$(print -r -- "$resumen" | wc -l | tr -d ' ')
   fps=$(print -r -- "$resumen" | grep -o ' fps=[0-9.]*' | cut -d= -f2 | LC_ALL=C sort -n | LC_ALL=C awk '{a[NR]=$1} END { if (NR) printf "%.1f,%.1f", a[int((NR+1)/2)], a[int(NR/10)+1]; else printf "," }')
   errores=$(print -r -- "$resumen" | grep -c -v 'gpu_errors=0')
@@ -151,7 +151,7 @@ with open(path, errors="replace") as log:
             text = re.sub(r"^\S+Z\s+(ERROR|WARN)\s+", "", line).replace(home, "~")
             text = re.sub(r"0x[0-9a-f]+|\d+", "N", text)[:150]
             (errors if bad else warns)[text] += 1
-quietas = [r for r in frames if r["gpu_ms"] < 20 and r["fps"] > 40]
+quietas = [r for r in frames if r["gpu_ms"] < 20 and r["fps"] > 25]
 frames = [r for r in frames if r not in quietas]
 med = lambda v: sorted(v)[len(v) // 2] if v else 0
 low = lambda v: sorted(v)[len(v) // 10] if v else 0
