@@ -51,13 +51,17 @@ let video: [Ajuste] = [
     Ajuste(nombre: "Distancia de dibujado", opciones: [
         vari("Corta", "WINMAC_DRAW_SCALE=0.5"), vari("Normal", "WINMAC_DRAW_SCALE=0.7"),
         vari("Completa", "WINMAC_DRAW_SCALE=1")], porPerfil: [0, 1, 2]),
+    Ajuste(nombre: "Liberar memoria (prueba)", opciones: [
+        vari("No", ""), vari("Si", "WINMAC_METAL_EVICT_IDLE_WRAPS=1 WINMAC_DEPTH_TWIN_POOL=1")], porPerfil: [0, 0, 0]),
+    Ajuste(nombre: "Texturas ligeras (prueba)", opciones: [
+        vari("No", ""), vari("Si", "WINMAC_METAL_TEX_MIP_DROP=1")], porPerfil: [0, 0, 0]),
     Ajuste(nombre: "Fisica del rio", opciones: [
         vari("Como ahora", ""), vari("La del juego", "WINMAC_TIME_STEP_MAX=")], porPerfil: [0, 0, 0]),
 ]
 
 // Lo que ya sabemos que va bien en este Mac: siempre activado y sin boton.
 let fijos = [
-    "WINMAC_STREAM_BUDGET=3000", "WINMAC_METAL_GOVERNOR=1", "WINMAC_PROMPTS=playstation",
+    "WINMAC_STREAM_BUDGET=3500", "WINMAC_METAL_GOVERNOR=1", "WINMAC_PROMPTS=playstation",
     "WINMAC_METAL_DISPLAY_SYNC=1", "WINMAC_METAL4_CMD=0",
     "WINMAC_NATIVE_ATOMICS=0", "WINMAC_MTL4_ALIAS_VISIBILITY=0",
     "WINMAC_AMBIENT_FLOOR=0.10", "WINMAC_AMBIENT_MIX=0.2,1.2,0.2,1.5",
@@ -329,7 +333,8 @@ final class Lanzador: NSObject, NSApplicationDelegate {
         }
         let p = perfil.selectedSegment
         var etiqueta = "perfil=" + (p < 0 ? "Personalizado" : nombres[p])
-        let anotados = ["Resolucion interna": "res", "Gente y trafico": "gente"]
+        let anotados = ["Resolucion interna": "res", "Gente y trafico": "gente",
+                        "Liberar memoria (prueba)": "liberar", "Texturas ligeras (prueba)": "ligeras"]
         for (i, a) in todos.enumerated() {
             if let corto = anotados[a.nombre] { etiqueta += " \(corto)=\(a.opciones[menus[i].indexOfSelectedItem].nombre)" }
         }
