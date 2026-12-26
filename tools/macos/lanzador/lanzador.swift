@@ -53,6 +53,8 @@ let video: [Ajuste] = [
         vari("Completa", "WINMAC_DRAW_SCALE=1")], porPerfil: [0, 1, 2]),
     Ajuste(nombre: "Colchon de sonido", opciones: [
         vari("Normal", ""), vari("Grande (prueba)", "WINMAC_AUDIO_CUSHION_MS=60")], porPerfil: [0, 0, 0]),
+    Ajuste(nombre: "Preparar shaders al arrancar", opciones: [
+        vari("Si (menos cortes)", ""), vari("No (arranca antes)", "WINMAC_PREWARM=0")], porPerfil: [0, 0, 0]),
     Ajuste(nombre: "Fisica del rio", opciones: [
         vari("Como ahora", ""), vari("La del juego", "WINMAC_TIME_STEP_MAX=")], porPerfil: [0, 0, 0]),
 ]
@@ -63,8 +65,6 @@ let fijos = [
     "WINMAC_METAL_DISPLAY_SYNC=1", "WINMAC_METAL4_CMD=0",
     "WINMAC_NATIVE_ATOMICS=0", "WINMAC_MTL4_ALIAS_VISIBILITY=0",
     "WINMAC_AMBIENT_FLOOR=0.10", "WINMAC_AMBIENT_MIX=0.2,1.2,0.2,1.5",
-    // Sin repasar los 26.000 shaders del juego antes de arrancar: se preparan al jugar y al cerrar.
-    "WINMAC_PREWARM=0",
 ]
 
 let graficos: [Ajuste] = [
