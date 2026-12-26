@@ -51,10 +51,8 @@ let video: [Ajuste] = [
     Ajuste(nombre: "Distancia de dibujado", opciones: [
         vari("Corta", "WINMAC_DRAW_SCALE=0.5"), vari("Normal", "WINMAC_DRAW_SCALE=0.7"),
         vari("Completa", "WINMAC_DRAW_SCALE=1")], porPerfil: [0, 1, 2]),
-    Ajuste(nombre: "Liberar memoria (prueba)", opciones: [
-        vari("No", ""), vari("Si", "WINMAC_METAL_EVICT_IDLE_WRAPS=1 WINMAC_DEPTH_TWIN_POOL=1")], porPerfil: [0, 0, 0]),
-    Ajuste(nombre: "Texturas ligeras (prueba)", opciones: [
-        vari("No", ""), vari("Si", "WINMAC_METAL_TEX_MIP_DROP=1")], porPerfil: [0, 0, 0]),
+    Ajuste(nombre: "Colchon de sonido", opciones: [
+        vari("Normal", ""), vari("Grande (prueba)", "WINMAC_AUDIO_CUSHION_MS=60")], porPerfil: [0, 0, 0]),
     Ajuste(nombre: "Fisica del rio", opciones: [
         vari("Como ahora", ""), vari("La del juego", "WINMAC_TIME_STEP_MAX=")], porPerfil: [0, 0, 0]),
 ]
@@ -334,7 +332,7 @@ final class Lanzador: NSObject, NSApplicationDelegate {
         let p = perfil.selectedSegment
         var etiqueta = "perfil=" + (p < 0 ? "Personalizado" : nombres[p])
         let anotados = ["Resolucion interna": "res", "Gente y trafico": "gente",
-                        "Liberar memoria (prueba)": "liberar", "Texturas ligeras (prueba)": "ligeras"]
+                        "Colchon de sonido": "colchon", "Limite de FPS": "limite"]
         for (i, a) in todos.enumerated() {
             if let corto = anotados[a.nombre] { etiqueta += " \(corto)=\(a.opciones[menus[i].indexOfSelectedItem].nombre)" }
         }
