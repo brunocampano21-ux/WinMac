@@ -409,15 +409,16 @@ final class Lanzador: NSObject, NSApplicationDelegate {
         arm.state = valores["arm"] == "1" ? .on : .off
         perfil.selectedSegment = -1
         memoria.set(nombre, forKey: "miPerfil")
+        memoria.set(nombre, forKey: "editando")
     }
 
     @objc func guardarPerfil() {
         let campo = NSTextField(frame: NSRect(x: 0, y: 0, width: 220, height: 24))
-        campo.stringValue = perfilesGuardados()[misPerfiles.titleOfSelectedItem ?? ""] != nil
-            ? misPerfiles.titleOfSelectedItem! : ""
+        let anterior = memoria.string(forKey: "editando") ?? memoria.string(forKey: "miPerfil") ?? ""
+        campo.stringValue = perfilesGuardados()[anterior] != nil ? anterior : ""
         let pregunta = NSAlert()
         pregunta.messageText = "Nombre del perfil"
-        pregunta.informativeText = "Guarda los ajustes de ahora. Con un nombre que ya existe, lo cambia."
+        pregunta.informativeText = "Guarda los ajustes de ahora. Con el mismo nombre editas ese perfil; con otro creas uno nuevo."
         pregunta.accessoryView = campo
         pregunta.addButton(withTitle: "Guardar")
         pregunta.addButton(withTitle: "Cancelar")
@@ -432,6 +433,7 @@ final class Lanzador: NSObject, NSApplicationDelegate {
         guardados[nombre] = valores
         memoria.set(guardados, forKey: "perfiles")
         memoria.set(nombre, forKey: "miPerfil")
+        memoria.set(nombre, forKey: "editando")
         llenarPerfiles(nombre)
     }
 
@@ -503,6 +505,7 @@ final class Lanzador: NSObject, NSApplicationDelegate {
         if p < 0 { return }
         misPerfiles.selectItem(at: 0)
         memoria.removeObject(forKey: "miPerfil")
+        memoria.removeObject(forKey: "editando")
         for (i, a) in todos.enumerated() { menus[i].selectItem(at: a.porPerfil[p]) }
     }
 
