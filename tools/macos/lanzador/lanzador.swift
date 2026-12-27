@@ -122,7 +122,7 @@ fi
 rm -f $TERMICO
 """#
 
-// Resume el registro de la ultima partida en unas lineas y las copia al portapapeles.
+// Todo lo medido en la ultima partida, sin rutas del usuario, al portapapeles.
 let informe = #"""
 #!/bin/zsh
 python3 - <<'PY'
@@ -136,15 +136,35 @@ ansi = re.compile(r"\x1b\[[0-9;]*m")
 num = lambda line, key: float(m.group(1)) if (m := re.search(r"\b" + key + r"=([0-9.]+)", line)) else 0.0
 frames, thermal, errors, warns, kinds = [], collections.Counter(), collections.Counter(), collections.Counter(), collections.Counter()
 mem, mem_max, pool, budget, lines = 0.0, 0.0, 0.0, 0.0, 0
+crudos, heats, notas, switches = [], [], collections.Counter(), collections.Counter()
+
+# Nada de rutas ni nombres de discos en lo que se pega.
+def limpio(t):
+    t = t.replace(home, "~")
+    t = re.sub(r"(/Volumes|/Users|[A-Za-z]:\\)[^\s\"',)]*( [^\s\"',)]*[\\/][^\s\"',)]*)*", "<ruta>", t)
+    return t
+
+def corre(*orden):
+    try:
+        return subprocess.run(orden, capture_output=True, text=True, timeout=20).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
 with open(path, errors="replace") as log:
     for line in log:
         lines += 1
         line = ansi.sub("", line.rstrip("\n"))
         if "metal frame summary" in line:
+            crudos.append({k: float(v) for k, v in re.findall(r"\b([a-z_0-9]+)=([0-9]+(?:\.[0-9]+)?)", line)})
             frames.append({k: num(line, k) for k in ("fps", "frame_ms", "gpu_ms", "upload_ms", "gpu_errors", "hitches", "skipped", "worst_ms", "unmap_wait_ms")})
             continue
         if m := re.search(r"thermal pressure level (\d)", line):
             thermal[m.group(1)] += 1
+            heats.append((len(frames) * 5 // 60, m.group(1)))
+        if "WINMAC_" in line and " ERROR " not in line and " WARN " not in line:
+            switches[limpio(re.sub(r"^\S+Z\s+INFO\s+", "", line))[:160]] += 1
+        if re.search(r"DualShock|DualSense|Metal ?4|metal4|pipelines? (prepared|ready)|winmac: v0|memory pressure|device lost|no frame for", line, re.I):
+            notas[limpio(re.sub(r"0x[0-9a-f]+|\d{4,}", "N", re.sub(r"^\S+Z\s+\w+\s+", "", line)))[:160]] += 1
         if m := re.search(r"memory at .*device ([0-9.]+) GiB allocated of ([0-9.]+) GiB", line):
             mem_max, mem = float(m.group(2)), max(mem, float(m.group(1)))
         if m := re.search(r"by the title's \(g_mem_stream_pool_used, budget ([0-9.]+) MB", line):
@@ -156,7 +176,7 @@ with open(path, errors="replace") as log:
         bad = " ERROR " in line or re.search(r"winmac_metal:.*(failed|error)|panicked|out of memory", line, re.I)
         warn = " WARN " in line
         if bad or warn:
-            text = re.sub(r"^\S+Z\s+(ERROR|WARN)\s+", "", line).replace(home, "~")
+            text = limpio(re.sub(r"^\S+Z\s+(ERROR|WARN)\s+", "", line))
             text = re.sub(r"0x[0-9a-f]+|\d+", "N", text)[:150]
             (errors if bad else warns)[text] += 1
 quietas = [r for r in frames if r["gpu_ms"] < 20 and r["fps"] > 25]
@@ -184,10 +204,45 @@ out.append("calor (cambios a nivel 0/1/2/3): %d/%d/%d/%d" % tuple(thermal[str(i)
 out.append("memoria de grafica maxima %.1f de %.1f GB | texturas en carga %.0f de %.0f MB" % (mem, mem_max, pool, budget))
 if kinds:
     out.append("tipos de fallo de grafica: " + ", ".join("%s %d" % kv for kv in kinds.most_common()))
-for title, found, n in (("errores", errors, 5), ("avisos", warns, 5)):
+for title, found, n in (("errores", errors, 15), ("avisos", warns, 15)):
     if found:
         out.append("%s mas repetidos:" % title)
         out += ["  %dx %s" % (c, t) for t, c in found.most_common(n)]
+out.append("== EQUIPO")
+out.append("WinMac %s | macOS %s" % (corre("git", "-C", home + "/winmac", "describe", "--tags") or "?", corre("sw_vers", "-productVersion") or "?"))
+libre = corre("df", "-h", "/System/Volumes/Data").splitlines()
+if libre:
+    out.append("disco libre: " + libre[-1].split()[3])
+out.append("intercambio a disco: " + (corre("sysctl", "-n", "vm.swapusage") or "?"))
+try:
+    with open(home + "/mi-historial.csv", errors="replace") as h:
+        rows = h.read().splitlines()
+    out.append("== ULTIMAS PARTIDAS APUNTADAS")
+    out += rows[:1] + rows[1:][-3:]
+except OSError:
+    pass
+if crudos:
+    out.append("== TODAS LAS MEDIDAS (tipico / 10% bajo / 10% alto / maximo), sin menus")
+    utiles = [r for r in crudos if not (r.get("gpu_ms", 99) < 20 and r.get("fps", 0) > 25)] or crudos
+    claves = []
+    for r in utiles:
+        claves += [k for k in r if k not in claves]
+    for k in claves:
+        v = sorted(r[k] for r in utiles if k in r)
+        if v[-1]:
+            out.append("  %s: %g / %g / %g / %g" % (k, v[len(v) // 2], v[len(v) // 10], v[len(v) * 9 // 10], v[-1]))
+    out.append("== CADA 5 MINUTOS (minuto: fps / fotograma ms / grafica ms / subida ms / saltados)")
+    for i in range(0, len(utiles), 60):
+        part = utiles[i:i + 60]
+        media = lambda k: med([r.get(k, 0) for r in part])
+        out.append("  %3d: %5.1f / %4.0f / %3.0f / %3.0f / %d" % (i * 5 // 60, media("fps"), media("frame_ms"),
+                   media("gpu_ms"), media("upload_ms"), sum(r.get("skipped", 0) for r in part)))
+if heats:
+    out.append("== CALOR (minuto:nivel) " + " ".join("%d:%s" % h for h in heats[:1] + heats[1:][-24:]))
+for titulo, hallado, n in (("== SUCESOS", notas, 15), ("== AJUSTES QUE CITA EL REGISTRO", switches, 30)):
+    if hallado:
+        out.append(titulo)
+        out += ["  %dx %s" % (c, t) for t, c in hallado.most_common(n)]
 text = "\n".join(out)
 print(text)
 try:
@@ -328,7 +383,7 @@ final class Lanzador: NSObject, NSApplicationDelegate {
         jugar.controlSize = .large
         jugar.widthAnchor.constraint(equalToConstant: 280).isActive = true
         let cerrar = NSButton(title: "Cerrar juego", target: self, action: #selector(parar))
-        let resumen = NSButton(title: "Informe", target: self, action: #selector(verInforme))
+        let resumen = NSButton(title: "Informe a fondo", target: self, action: #selector(verInforme))
         let historial = NSButton(title: "Historial", target: self, action: #selector(verHistorial))
         let grafica = NSButton(title: "Grafica", target: self, action: #selector(verGrafica))
         let atascado = NSButton(title: "Se ha colgado", target: self, action: #selector(verColgado))
