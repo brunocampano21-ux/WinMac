@@ -162,7 +162,7 @@ with open(path, errors="replace") as log:
             thermal[m.group(1)] += 1
             heats.append((len(frames) * 5 // 60, m.group(1)))
         if "WINMAC_" in line and " ERROR " not in line and " WARN " not in line:
-            switches[limpio(re.sub(r"^\S+Z\s+INFO\s+", "", line))[:160]] += 1
+            switches[re.sub(r"(?<![=\w.])[0-9]+(\.[0-9]+)?", "N", limpio(re.sub(r"^\S+Z\s+INFO\s+", "", line)))[:110]] += 1
         if re.search(r"DualShock|DualSense|Metal ?4|metal4|pipelines? (prepared|ready)|winmac: v0|memory pressure|device lost|no frame for", line, re.I):
             notas[limpio(re.sub(r"0x[0-9a-f]+|\d{4,}", "N", re.sub(r"^\S+Z\s+\w+\s+", "", line)))[:160]] += 1
         if m := re.search(r"memory at .*device ([0-9.]+) GiB allocated of ([0-9.]+) GiB", line):
@@ -239,7 +239,7 @@ if crudos:
                    media("gpu_ms"), media("upload_ms"), sum(r.get("skipped", 0) for r in part)))
 if heats:
     out.append("== CALOR (minuto:nivel) " + " ".join("%d:%s" % h for h in heats[:1] + heats[1:][-24:]))
-for titulo, hallado, n in (("== SUCESOS", notas, 15), ("== AJUSTES QUE CITA EL REGISTRO", switches, 30)):
+for titulo, hallado, n in (("== SUCESOS", notas, 15), ("== AJUSTES QUE CITA EL REGISTRO", switches, 12)):
     if hallado:
         out.append(titulo)
         out += ["  %dx %s" % (c, t) for t, c in hallado.most_common(n)]
