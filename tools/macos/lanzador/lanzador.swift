@@ -597,7 +597,7 @@ final class Lanzador: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ a: NSApplication) -> Bool { true }
 }
 
-// El icono de Quickly: una Q negra y una Y rosa de letra universitaria con doble borde.
+// El icono de Quickly: una Q y una Y negras de letra universitaria con doble borde.
 func dibujarIcono(_ lado: Int) -> Data? {
     guard let mapa = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: lado, pixelsHigh: lado, bitsPerSample: 8,
                                       samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
@@ -616,7 +616,7 @@ func dibujarIcono(_ lado: Int) -> Data? {
     fondo.lineWidth = 3
     fondo.stroke()
 
-    // Coordenadas del diseno (y hacia abajo), en orden de pintado: n negro, r rosa, b fondo.
+    // Coordenadas del diseno (y hacia abajo), en orden de pintado: n la Q, r la Y (las dos negras), b fondo.
     let capas: [(Character, [(CGFloat, CGFloat)])] = [
         ("n", [(803, 566), (946, 566), (998, 618), (998, 798), (1032, 833), (983, 883), (969, 869), (946, 892), (802, 892), (750, 840), (750, 618)]),
         ("b", [(807, 575), (942, 575), (989, 622), (989, 802), (1020, 833), (983, 870), (969, 856), (942, 883), (806, 883), (759, 836), (759, 622)]),
@@ -628,7 +628,6 @@ func dibujarIcono(_ lado: Int) -> Data? {
         ("b", [(928, 502), (1023, 502), (1023, 544), (1048, 569), (1073, 544), (1073, 502), (1165, 502), (1165, 540), (1134, 540), (1072, 603), (1072, 678), (1086, 678), (1086, 717), (1010, 717), (1010, 678), (1023, 678), (1023, 606), (958, 540), (928, 540)]),
         ("r", [(934, 508), (1016, 508), (1016, 533), (999, 533), (1048, 582), (1097, 533), (1079, 533), (1079, 508), (1159, 508), (1159, 534), (1131, 534), (1066, 600), (1066, 685), (1080, 685), (1080, 713), (1016, 713), (1016, 685), (1029, 685), (1029, 608), (962, 534), (934, 534)]),
     ]
-    let rosa = NSColor(deviceRed: 235 / 255, green: 82 / 255, blue: 160 / 255, alpha: 1)
     for (color, puntos) in capas {
         let forma = NSBezierPath()
         for (i, p) in puntos.enumerated() {
@@ -636,7 +635,7 @@ func dibujarIcono(_ lado: Int) -> Data? {
             if i == 0 { forma.move(to: q) } else { forma.line(to: q) }
         }
         forma.close()
-        (color == "n" ? NSColor.black : color == "r" ? rosa : NSColor.white).setFill()
+        (color == "b" ? NSColor.white : NSColor.black).setFill()
         forma.fill()
     }
 
