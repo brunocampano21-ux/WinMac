@@ -111,7 +111,7 @@ if [[ -n $resumen ]]; then
   fps=$(print -r -- "$resumen" | grep -o ' fps=[0-9.]*' | cut -d= -f2 | LC_ALL=C sort -n | LC_ALL=C awk '{a[NR]=$1} END { if (NR) printf "%.1f,%.1f", a[int((NR+1)/2)], a[int(NR/10)+1]; else printf "," }')
   errores=$(print -r -- "$resumen" | grep -c -v 'gpu_errors=0')
   calor=$(LC_ALL=C awk '{s+=$1; k++} END { if (k) printf "%.1f", s/k }' $TERMICO)
-  hizo=$(osascript -e 'choose from list {"Paseo", "Coche o avion", "Tiroteos", "Un poco de todo"} with title "Mi Lanzador" with prompt "Que has hecho en esta partida? Para marcar varias, usa Command." with multiple selections allowed' 2>/dev/null)
+  hizo=$(osascript -e 'choose from list {"Paseo", "Coche o avion", "Tiroteos", "Un poco de todo"} with title "Quickly" with prompt "Que has hecho en esta partida? Para marcar varias, usa Command." with multiple selections allowed' 2>/dev/null)
   [[ -z $hizo || $hizo == false ]] && hizo="sin decir"
   [[ -f ~/mi-historial.csv ]] || echo "fecha,minutos,fps,fps_bajos,errores,calor,hizo,ajustes" > ~/mi-historial.csv
   echo "$(date '+%d/%m %H:%M'),$((n * 5 / 60)),$fps,$errores,$calor,${hizo//, /+},$ETIQUETA" >> ~/mi-historial.csv
@@ -343,7 +343,7 @@ final class Lanzador: NSObject, NSApplicationDelegate {
 
         ventana = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 420, height: 220),
                            styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
-        ventana.title = "Mi Lanzador"
+        ventana.title = "Quickly"
         ventana.contentView = todo
         ventana.setContentSize(todo.fittingSize)
         ventana.center()
@@ -595,6 +595,58 @@ final class Lanzador: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ a: NSApplication) -> Bool { true }
+}
+
+// El icono de Quickly: una Q de esquinas cortadas, blanca con borde negro, y un rayo de cola.
+func dibujarIcono(_ lado: Int) -> Data? {
+    guard let mapa = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: lado, pixelsHigh: lado, bitsPerSample: 8,
+                                      samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                      colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
+          let contexto = NSGraphicsContext(bitmapImageRep: mapa) else { return nil }
+    NSGraphicsContext.saveGraphicsState()
+    NSGraphicsContext.current = contexto
+    let escala = NSAffineTransform()
+    escala.scale(by: CGFloat(lado) / 1024)
+    escala.concat()
+
+    NSColor.white.setFill()
+    let fondo = NSBezierPath(roundedRect: NSRect(x: 100, y: 100, width: 824, height: 824), xRadius: 185, yRadius: 185)
+    fondo.fill()
+    NSColor(white: 0.82, alpha: 1).setStroke()
+    fondo.lineWidth = 3
+    fondo.stroke()
+
+    func pieza(_ puntos: [(CGFloat, CGFloat)], _ borde: CGFloat) {
+        let forma = NSBezierPath()
+        forma.move(to: NSPoint(x: puntos[0].0, y: puntos[0].1))
+        for p in puntos.dropFirst() { forma.line(to: NSPoint(x: p.0, y: p.1)) }
+        forma.close()
+        forma.lineJoinStyle = .round
+        forma.lineWidth = borde
+        NSColor.black.setStroke()
+        forma.stroke()
+        NSColor.white.setFill()
+        forma.fill()
+    }
+    pieza([(385, 815), (615, 815), (765, 665), (765, 415), (615, 265), (385, 265), (235, 415), (235, 665)], 52)
+    pieza([(450, 680), (550, 680), (620, 610), (620, 470), (550, 400), (450, 400), (380, 470), (380, 610)], 52)
+    pieza([(575, 520), (725, 405), (680, 385), (850, 185), (605, 300), (655, 325), (500, 425)], 44)
+
+    NSGraphicsContext.restoreGraphicsState()
+    return mapa.representation(using: .png, properties: [:])
+}
+
+// "--icono carpeta.iconset": escribe los tamanos que pide iconutil y sale. Lo usa actualizar.sh.
+if CommandLine.arguments.count == 3 && CommandLine.arguments[1] == "--icono" {
+    let carpeta = URL(fileURLWithPath: CommandLine.arguments[2])
+    try? FileManager.default.createDirectory(at: carpeta, withIntermediateDirectories: true)
+    for base in [16, 32, 128, 256, 512] {
+        for veces in [1, 2] {
+            let nombre = "icon_\(base)x\(base)" + (veces == 2 ? "@2x" : "") + ".png"
+            try? dibujarIcono(base * veces)?.write(to: carpeta.appendingPathComponent(nombre))
+        }
+    }
+    exit(0)
 }
 
 let app = NSApplication.shared
