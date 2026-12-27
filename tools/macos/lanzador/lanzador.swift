@@ -3,6 +3,7 @@
 // Build: swiftc tools/macos/lanzador/lanzador.swift -o <app>/Contents/MacOS/lanzador
 // SPDX-License-Identifier: GPL-3.0-or-later
 import AppKit
+import GameController
 
 struct Opcion {
     let nombre: String
@@ -208,6 +209,64 @@ ls -lh ~/colgado.txt
 echo "Hecho. Ya puedes cerrar el juego y avisar en el chat."
 """#
 
+// Las partidas de ~/mi-historial.csv en barras. Se dibuja al abrirla y nada mas.
+struct Partida {
+    let fecha: String
+    let minutos: Int
+    let fps: Double
+    let flojos: Double
+    let arm: Bool
+}
+
+// Sin las de menos de 10 minutos ni las que solo midieron un menu (fps altisimos).
+func leerPartidas() -> [Partida] {
+    let ruta = NSHomeDirectory() + "/mi-historial.csv"
+    guard let texto = try? String(contentsOfFile: ruta, encoding: .utf8) else { return [] }
+    let todas: [Partida] = texto.split(separator: "\n").compactMap { linea -> Partida? in
+        let c = linea.split(separator: ",", omittingEmptySubsequences: false).map(String.init)
+        guard c.count >= 8, let min = Int(c[1]), let fps = Double(c[2]), let flojos = Double(c[3]),
+              min >= 10, fps > 0, fps < 45 else { return nil }
+        return Partida(fecha: String(c[0].prefix(5)), minutos: min, fps: fps, flojos: flojos,
+                       arm: c[7].hasSuffix("arm64"))
+    }
+    return Array(todas.suffix(16))
+}
+
+final class Grafica: NSView {
+    var partidas: [Partida] = []
+
+    override func draw(_ r: NSRect) {
+        func escribir(_ t: String, _ x: CGFloat, _ y: CGFloat, _ tam: CGFloat, _ color: NSColor) {
+            let atr: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: tam), .foregroundColor: color]
+            let ancho = (t as NSString).size(withAttributes: atr).width
+            (t as NSString).draw(at: NSPoint(x: x - ancho / 2, y: y), withAttributes: atr)
+        }
+        escribir("Azul: ARM64   Naranja: Rosetta   Color fuerte: tramos flojos   Debajo: minutos jugados",
+                 bounds.midX, bounds.maxY - 22, 11, .secondaryLabelColor)
+        if partidas.isEmpty {
+            escribir("Todavia no hay partidas de 10 minutos o mas.", bounds.midX, bounds.midY, 13, .labelColor)
+            return
+        }
+        let base: CGFloat = 40
+        let alto = bounds.height - base - 48
+        let maximo = max(20, partidas.map { $0.fps }.max() ?? 20)
+        let paso = (bounds.width - 20) / CGFloat(partidas.count)
+        for (i, p) in partidas.enumerated() {
+            let x = 10 + CGFloat(i) * paso
+            let centro = x + paso / 2
+            let color: NSColor = p.arm ? .systemBlue : .systemOrange
+            let h = alto * CGFloat(p.fps / maximo)
+            color.withAlphaComponent(0.45).setFill()
+            NSRect(x: x + 4, y: base, width: paso - 8, height: h).fill()
+            color.setFill()
+            NSRect(x: x + 4, y: base, width: paso - 8, height: alto * CGFloat(p.flojos / maximo)).fill()
+            escribir(String(format: "%.1f", p.fps), centro, base + h + 3, 11, .labelColor)
+            escribir(p.fecha, centro, 22, 10, .labelColor)
+            escribir("\(p.minutos)", centro, 8, 10, .secondaryLabelColor)
+        }
+    }
+}
+
 final class Lanzador: NSObject, NSApplicationDelegate {
     var ventana: NSWindow!
     var perfil: NSSegmentedControl!
@@ -218,6 +277,12 @@ final class Lanzador: NSObject, NSApplicationDelegate {
     let arm = NSButton(checkboxWithTitle: "ARM64: mas fps, mejor en sesiones cortas", target: nil, action: nil)
     let memoria = UserDefaults.standard
     let nombres = ["Rendimiento", "Equilibrado", "Bonito"]
+    let misPerfiles = NSPopUpButton()
+    let bateria = NSTextField(labelWithString: "Mando: sin dato de bateria")
+    var ventanaGrafica: NSWindow?
+    var reloj: Timer?
+    var avisado = false
+    let sinPerfil = "Mis perfiles"
 
     func applicationDidFinishLaunching(_ n: Notification) {
         perfil = NSSegmentedControl(labels: nombres, trackingMode: .selectOne, target: self, action: #selector(aplicarPerfil))
@@ -243,6 +308,18 @@ final class Lanzador: NSObject, NSApplicationDelegate {
         avanzados.edgeInsets = NSEdgeInsets(top: 0, left: 24, bottom: 8, right: 24)
         avanzados.isHidden = true
 
+        llenarPerfiles(memoria.string(forKey: "miPerfil"))
+        misPerfiles.target = self
+        misPerfiles.action = #selector(cargarPerfil)
+        arm.target = self
+        arm.action = #selector(cambioManual)
+        let guardar = NSButton(title: "Guardar perfil", target: self, action: #selector(guardarPerfil))
+        let borrar = NSButton(title: "Borrar perfil", target: self, action: #selector(borrarPerfil))
+        let filaPerfiles = NSStackView(views: [misPerfiles, guardar, borrar])
+        filaPerfiles.spacing = 10
+        bateria.textColor = .secondaryLabelColor
+        bateria.font = NSFont.systemFont(ofSize: 11)
+
         let jugar = NSButton(title: "JUGAR", target: self, action: #selector(empezar))
         jugar.keyEquivalent = "\r"
         jugar.controlSize = .large
@@ -250,12 +327,13 @@ final class Lanzador: NSObject, NSApplicationDelegate {
         let cerrar = NSButton(title: "Cerrar juego", target: self, action: #selector(parar))
         let resumen = NSButton(title: "Informe", target: self, action: #selector(verInforme))
         let historial = NSButton(title: "Historial", target: self, action: #selector(verHistorial))
+        let grafica = NSButton(title: "Grafica", target: self, action: #selector(verGrafica))
         let atascado = NSButton(title: "Se ha colgado", target: self, action: #selector(verColgado))
         let ajustes = NSButton(title: "Ajustes avanzados", target: self, action: #selector(verAvanzados))
-        let otros = NSStackView(views: [cerrar, atascado, resumen, historial, ajustes])
+        let otros = NSStackView(views: [cerrar, atascado, resumen, historial, grafica, ajustes])
         otros.spacing = 10
 
-        todo = NSStackView(views: [perfil, arm, jugar, otros, avanzados])
+        todo = NSStackView(views: [perfil, filaPerfiles, arm, jugar, bateria, otros, avanzados])
         todo.orientation = .vertical
         todo.alignment = .centerX
         todo.spacing = 16
@@ -271,6 +349,115 @@ final class Lanzador: NSObject, NSApplicationDelegate {
         ventana.center()
         ventana.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
+
+        // La bateria del mando: al conectarlo y cada 5 minutos, nada mas.
+        NotificationCenter.default.addObserver(self, selector: #selector(mirarBateria),
+                                               name: .GCControllerDidConnect, object: nil)
+        reloj = Timer.scheduledTimer(timeInterval: 300, target: self, selector: #selector(mirarBateria),
+                                     userInfo: nil, repeats: true)
+        reloj?.tolerance = 60
+        mirarBateria()
+    }
+
+    // Tanto por ciento, o nil si no hay mando o macOS no lo sabe.
+    func cargaDelMando() -> (carga: Int, cargando: Bool)? {
+        for c in GCController.controllers() {
+            guard let b = c.battery, !(b.batteryState == .unknown && b.batteryLevel <= 0) else { continue }
+            return (Int((b.batteryLevel * 100).rounded()), b.batteryState == .charging)
+        }
+        return nil
+    }
+
+    @objc func mirarBateria() {
+        guard let m = cargaDelMando() else {
+            bateria.stringValue = "Mando: sin dato de bateria"
+            return
+        }
+        let carga = m.carga, cargando = m.cargando
+        bateria.stringValue = "Mando: \(carga) %" + (cargando ? " (cargando)" : "")
+        if cargando || carga > 30 { avisado = false }
+        if !cargando && carga <= 15 && !avisado {
+            avisado = true
+            NSSound(named: "Funk")?.play()
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
+            p.arguments = ["-e", "display notification \"Queda un \(carga) % de bateria\" with title \"Mando\""]
+            try? p.run()
+        }
+    }
+
+    func perfilesGuardados() -> [String: [String: String]] {
+        memoria.dictionary(forKey: "perfiles") as? [String: [String: String]] ?? [:]
+    }
+
+    func llenarPerfiles(_ elegido: String?) {
+        let guardados = perfilesGuardados().keys.sorted()
+        misPerfiles.removeAllItems()
+        misPerfiles.addItems(withTitles: [sinPerfil] + guardados)
+        if let e = elegido, guardados.contains(e) { misPerfiles.selectItem(withTitle: e) }
+    }
+
+    @objc func cargarPerfil() {
+        let nombre = misPerfiles.titleOfSelectedItem ?? sinPerfil
+        guard let valores = perfilesGuardados()[nombre] else { return }
+        for (i, a) in todos.enumerated() {
+            if let v = valores[a.nombre], menus[i].item(withTitle: v) != nil { menus[i].selectItem(withTitle: v) }
+        }
+        arm.state = valores["arm"] == "1" ? .on : .off
+        perfil.selectedSegment = -1
+        memoria.set(nombre, forKey: "miPerfil")
+    }
+
+    @objc func guardarPerfil() {
+        let campo = NSTextField(frame: NSRect(x: 0, y: 0, width: 220, height: 24))
+        campo.stringValue = perfilesGuardados()[misPerfiles.titleOfSelectedItem ?? ""] != nil
+            ? misPerfiles.titleOfSelectedItem! : ""
+        let pregunta = NSAlert()
+        pregunta.messageText = "Nombre del perfil"
+        pregunta.informativeText = "Guarda los ajustes de ahora. Con un nombre que ya existe, lo cambia."
+        pregunta.accessoryView = campo
+        pregunta.addButton(withTitle: "Guardar")
+        pregunta.addButton(withTitle: "Cancelar")
+        pregunta.window.initialFirstResponder = campo
+        guard pregunta.runModal() == .alertFirstButtonReturn else { return }
+        // Sin comas ni comillas: el nombre va al historial.
+        let nombre = campo.stringValue.filter { !",'\"\\".contains($0) }.trimmingCharacters(in: .whitespaces)
+        if nombre.isEmpty || nombre == sinPerfil { return }
+        var valores = ["arm": arm.state == .on ? "1" : "0"]
+        for (i, a) in todos.enumerated() { valores[a.nombre] = menus[i].titleOfSelectedItem ?? "" }
+        var guardados = perfilesGuardados()
+        guardados[nombre] = valores
+        memoria.set(guardados, forKey: "perfiles")
+        memoria.set(nombre, forKey: "miPerfil")
+        llenarPerfiles(nombre)
+    }
+
+    @objc func borrarPerfil() {
+        let nombre = misPerfiles.titleOfSelectedItem ?? sinPerfil
+        var guardados = perfilesGuardados()
+        guard guardados[nombre] != nil else { return }
+        let pregunta = NSAlert()
+        pregunta.messageText = "Borrar el perfil \(nombre)?"
+        pregunta.addButton(withTitle: "Borrar")
+        pregunta.addButton(withTitle: "Cancelar")
+        guard pregunta.runModal() == .alertFirstButtonReturn else { return }
+        guardados[nombre] = nil
+        memoria.set(guardados, forKey: "perfiles")
+        memoria.removeObject(forKey: "miPerfil")
+        llenarPerfiles(nil)
+    }
+
+    @objc func verGrafica() {
+        let vista = Grafica(frame: NSRect(x: 0, y: 0, width: 820, height: 340))
+        vista.partidas = leerPartidas()
+        let v = ventanaGrafica ?? NSWindow(contentRect: vista.frame, styleMask: [.titled, .closable],
+                                           backing: .buffered, defer: false)
+        v.isReleasedWhenClosed = false
+        v.title = "Mis partidas (fps)"
+        v.contentView = vista
+        if ventanaGrafica == nil { v.center() }
+        ventanaGrafica = v
+        v.makeKeyAndOrderFront(nil)
     }
 
     @objc func verAvanzados() {
@@ -307,13 +494,27 @@ final class Lanzador: NSObject, NSApplicationDelegate {
     @objc func aplicarPerfil() {
         let p = perfil.selectedSegment
         if p < 0 { return }
+        misPerfiles.selectItem(at: 0)
+        memoria.removeObject(forKey: "miPerfil")
         for (i, a) in todos.enumerated() { menus[i].selectItem(at: a.porPerfil[p]) }
     }
 
     // Al tocar un ajuste ya no es ninguno de los tres perfiles.
-    @objc func cambioManual() { perfil.selectedSegment = -1 }
+    @objc func cambioManual() {
+        perfil.selectedSegment = -1
+        misPerfiles.selectItem(at: 0)
+        memoria.removeObject(forKey: "miPerfil")
+    }
 
     @objc func empezar() {
+        if let m = cargaDelMando(), !m.cargando, m.carga <= 25 {
+            let aviso = NSAlert()
+            aviso.messageText = "El mando tiene un \(m.carga) % de bateria"
+            aviso.informativeText = "Puede apagarse a mitad de la partida."
+            aviso.addButton(withTitle: "Jugar igualmente")
+            aviso.addButton(withTitle: "Cancelar")
+            if aviso.runModal() != .alertFirstButtonReturn { return }
+        }
         var campos: [String] = []
         var cambios: [String] = []
         var env: [String] = fijos
@@ -335,7 +536,8 @@ final class Lanzador: NSObject, NSApplicationDelegate {
                 + cambios.joined(separator: " ") + " {} +"
         }
         let p = perfil.selectedSegment
-        var etiqueta = "perfil=" + (p < 0 ? "Personalizado" : nombres[p])
+        let propio = misPerfiles.indexOfSelectedItem > 0 ? misPerfiles.titleOfSelectedItem : nil
+        var etiqueta = "perfil=" + (propio ?? (p < 0 ? "Personalizado" : nombres[p]))
         let anotados = ["Resolucion interna": "res", "Gente y trafico": "gente",
                         "Colchon de sonido": "colchon", "Limite de FPS": "limite",
                         "Prioridad de hilos (v0.1.18)": "prioridad",
