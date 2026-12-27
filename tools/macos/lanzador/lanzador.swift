@@ -61,6 +61,8 @@ let video: [Ajuste] = [
     Ajuste(nombre: "Lectura del mando", opciones: [
         vari("Normal", ""), vari("PS4/PS5 nativa (prueba)", "WINMAC_DUALSENSE=1 WINMAC_DUALSENSE_FEEDBACK=0"),
         vari("Directa (prueba)", "WINMAC_XINPUT_ASYNC=0")], porPerfil: [0, 0, 0]),
+    Ajuste(nombre: "Cola Metal 4", opciones: [
+        vari("No (como hasta ahora)", "WINMAC_METAL4_CMD=0"), vari("Si (prueba)", "WINMAC_METAL4_CMD=1")], porPerfil: [0, 0, 0]),
     Ajuste(nombre: "Fisica del rio", opciones: [
         vari("Como ahora", ""), vari("La del juego", "WINMAC_TIME_STEP_MAX=")], porPerfil: [0, 0, 0]),
 ]
@@ -68,7 +70,7 @@ let video: [Ajuste] = [
 // Lo que ya sabemos que va bien en este Mac: siempre activado y sin boton.
 let fijos = [
     "WINMAC_STREAM_BUDGET=3500", "WINMAC_METAL_GOVERNOR=1", "WINMAC_PROMPTS=playstation",
-    "WINMAC_METAL_DISPLAY_SYNC=1", "WINMAC_METAL4_CMD=0",
+    "WINMAC_METAL_DISPLAY_SYNC=1",
     "WINMAC_NATIVE_ATOMICS=0", "WINMAC_MTL4_ALIAS_VISIBILITY=0",
     "WINMAC_AMBIENT_FLOOR=0.10", "WINMAC_AMBIENT_MIX=0.2,1.2,0.2,1.5",
 ]
@@ -551,7 +553,7 @@ final class Lanzador: NSObject, NSApplicationDelegate {
         let anotados = ["Resolucion interna": "res", "Gente y trafico": "gente",
                         "Colchon de sonido": "colchon", "Limite de FPS": "limite",
                         "Prioridad de hilos (v0.1.18)": "prioridad",
-                        "Lectura del mando": "mando"]
+                        "Lectura del mando": "mando", "Cola Metal 4": "metal4"]
         for (i, a) in todos.enumerated() {
             if let corto = anotados[a.nombre] { etiqueta += " \(corto)=\(a.opciones[menus[i].indexOfSelectedItem].nombre)" }
         }
