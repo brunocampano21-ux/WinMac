@@ -317,6 +317,7 @@ final class Lanzador: NSObject, NSApplicationDelegate {
         let borrar = NSButton(title: "Borrar perfil", target: self, action: #selector(borrarPerfil))
         let filaPerfiles = NSStackView(views: [misPerfiles, guardar, borrar])
         filaPerfiles.spacing = 10
+        bateria.isHidden = true   // solo se ve si macOS da el dato
         bateria.textColor = .secondaryLabelColor
         bateria.font = NSFont.systemFont(ofSize: 11)
 
@@ -369,10 +370,12 @@ final class Lanzador: NSObject, NSApplicationDelegate {
     }
 
     @objc func mirarBateria() {
-        guard let m = cargaDelMando() else {
-            bateria.stringValue = "Mando: sin dato de bateria"
-            return
+        let m = cargaDelMando()
+        if bateria.isHidden != (m == nil) {
+            bateria.isHidden = m == nil
+            ajustarVentana()
         }
+        guard let m = m else { return }
         let carga = m.carga, cargando = m.cargando
         bateria.stringValue = "Mando: \(carga) %" + (cargando ? " (cargando)" : "")
         if cargando || carga > 30 { avisado = false }
@@ -462,6 +465,10 @@ final class Lanzador: NSObject, NSApplicationDelegate {
 
     @objc func verAvanzados() {
         avanzados.isHidden.toggle()
+        ajustarVentana()
+    }
+
+    func ajustarVentana() {
         let arriba = NSPoint(x: ventana.frame.minX, y: ventana.frame.maxY)
         todo.layoutSubtreeIfNeeded()
         ventana.setContentSize(todo.fittingSize)
