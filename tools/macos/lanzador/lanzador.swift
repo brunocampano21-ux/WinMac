@@ -597,7 +597,7 @@ final class Lanzador: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ a: NSApplication) -> Bool { true }
 }
 
-// El icono de Quickly: una Q de esquinas cortadas, blanca con borde negro, y un rayo de cola.
+// El icono de Quickly: una Q negra y una Y rosa de letra universitaria con doble borde.
 func dibujarIcono(_ lado: Int) -> Data? {
     guard let mapa = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: lado, pixelsHigh: lado, bitsPerSample: 8,
                                       samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
@@ -616,21 +616,29 @@ func dibujarIcono(_ lado: Int) -> Data? {
     fondo.lineWidth = 3
     fondo.stroke()
 
-    func pieza(_ puntos: [(CGFloat, CGFloat)], _ borde: CGFloat) {
+    // Coordenadas del diseno (y hacia abajo), en orden de pintado: n negro, r rosa, b fondo.
+    let capas: [(Character, [(CGFloat, CGFloat)])] = [
+        ("n", [(803, 566), (946, 566), (998, 618), (998, 798), (1032, 833), (983, 883), (969, 869), (946, 892), (802, 892), (750, 840), (750, 618)]),
+        ("b", [(807, 575), (942, 575), (989, 622), (989, 802), (1020, 833), (983, 870), (969, 856), (942, 883), (806, 883), (759, 836), (759, 622)]),
+        ("n", [(811, 584), (938, 584), (981, 627), (981, 810), (1005, 833), (983, 856), (969, 842), (938, 874), (810, 874), (768, 832), (768, 627)]),
+        ("b", [(843, 621), (906, 621), (927, 642), (927, 752), (905, 730), (880, 755), (927, 802), (927, 816), (906, 837), (843, 837), (822, 816), (822, 642)]),
+        ("n", [(847, 630), (902, 630), (918, 646), (918, 730), (905, 718), (868, 755), (918, 805), (918, 812), (902, 828), (847, 828), (831, 812), (831, 646)]),
+        ("b", [(850, 639), (899, 639), (909, 649), (909, 709), (905, 705), (855, 755), (909, 809), (899, 819), (850, 819), (840, 809), (840, 649)]),
+        ("r", [(922, 496), (1029, 496), (1029, 541), (1048, 560), (1067, 541), (1067, 496), (1171, 496), (1171, 546), (1137, 546), (1078, 605), (1078, 672), (1092, 672), (1092, 723), (1004, 723), (1004, 672), (1017, 672), (1017, 608), (955, 546), (922, 546)]),
+        ("b", [(928, 502), (1023, 502), (1023, 544), (1048, 569), (1073, 544), (1073, 502), (1165, 502), (1165, 540), (1134, 540), (1072, 603), (1072, 678), (1086, 678), (1086, 717), (1010, 717), (1010, 678), (1023, 678), (1023, 606), (958, 540), (928, 540)]),
+        ("r", [(934, 508), (1016, 508), (1016, 533), (999, 533), (1048, 582), (1097, 533), (1079, 533), (1079, 508), (1159, 508), (1159, 534), (1131, 534), (1066, 600), (1066, 685), (1080, 685), (1080, 713), (1016, 713), (1016, 685), (1029, 685), (1029, 608), (962, 534), (934, 534)]),
+    ]
+    let rosa = NSColor(deviceRed: 235 / 255, green: 82 / 255, blue: 160 / 255, alpha: 1)
+    for (color, puntos) in capas {
         let forma = NSBezierPath()
-        forma.move(to: NSPoint(x: puntos[0].0, y: puntos[0].1))
-        for p in puntos.dropFirst() { forma.line(to: NSPoint(x: p.0, y: p.1)) }
+        for (i, p) in puntos.enumerated() {
+            let q = NSPoint(x: 512 + (p.0 - 960.5) * 1.5, y: 512 - (p.1 - 694) * 1.5)
+            if i == 0 { forma.move(to: q) } else { forma.line(to: q) }
+        }
         forma.close()
-        forma.lineJoinStyle = .round
-        forma.lineWidth = borde
-        NSColor.black.setStroke()
-        forma.stroke()
-        NSColor.white.setFill()
+        (color == "n" ? NSColor.black : color == "r" ? rosa : NSColor.white).setFill()
         forma.fill()
     }
-    pieza([(385, 815), (615, 815), (765, 665), (765, 415), (615, 265), (385, 265), (235, 415), (235, 665)], 52)
-    pieza([(450, 680), (550, 680), (620, 610), (620, 470), (550, 400), (450, 400), (380, 470), (380, 610)], 52)
-    pieza([(575, 520), (725, 405), (680, 385), (850, 185), (605, 300), (655, 325), (500, 425)], 44)
 
     NSGraphicsContext.restoreGraphicsState()
     return mapa.representation(using: .png, properties: [:])
