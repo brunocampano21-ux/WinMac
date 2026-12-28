@@ -63,6 +63,9 @@ let video: [Ajuste] = [
         vari("Directa (prueba)", "WINMAC_XINPUT_ASYNC=0")], porPerfil: [0, 0, 0]),
     Ajuste(nombre: "Cola Metal 4", opciones: [
         vari("No (como hasta ahora)", "WINMAC_METAL4_CMD=0"), vari("Si (prueba)", "WINMAC_METAL4_CMD=1")], porPerfil: [0, 0, 0]),
+    Ajuste(nombre: "Imagenes intermedias", opciones: [
+        vari("Normal", ""), vari("Bordes anchos (prueba)", "WINMAC_METALFX_FG_PRESERVE=0"),
+        vari("Metodo de antes", "WINMAC_METALFX_FG_PROJECT=0")], porPerfil: [0, 0, 0]),
     Ajuste(nombre: "Fisica del rio", opciones: [
         vari("Como ahora", ""), vari("La del juego", "WINMAC_TIME_STEP_MAX=")], porPerfil: [0, 0, 0]),
 ]
@@ -608,7 +611,8 @@ final class Lanzador: NSObject, NSApplicationDelegate {
         let anotados = ["Resolucion interna": "res", "Gente y trafico": "gente",
                         "Colchon de sonido": "colchon", "Limite de FPS": "limite",
                         "Prioridad de hilos (v0.1.18)": "prioridad",
-                        "Lectura del mando": "mando", "Cola Metal 4": "metal4"]
+                        "Lectura del mando": "mando", "Cola Metal 4": "metal4",
+                        "Imagenes intermedias": "intermedias"]
         for (i, a) in todos.enumerated() {
             if let corto = anotados[a.nombre] { etiqueta += " \(corto)=\(a.opciones[menus[i].indexOfSelectedItem].nombre)" }
         }
