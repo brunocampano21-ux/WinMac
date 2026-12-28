@@ -69,7 +69,9 @@ let video: [Ajuste] = [
     Ajuste(nombre: "Brillo de personajes", opciones: [
         vari("Como hasta ahora", "WINMAC_AMBIENT_FLOOR=0.10 WINMAC_AMBIENT_MIX=0.2,1.2,0.2,1.5"),
         vari("Menos", "WINMAC_AMBIENT_FLOOR=0.05 WINMAC_AMBIENT_MIX=0.2,1.2,0.2,1.0"),
-        vari("Minimo", "WINMAC_AMBIENT_FLOOR=0 WINMAC_AMBIENT_MIX=0.2,1.2,0.1,0.7")], porPerfil: [0, 0, 0]),
+        vari("Minimo", "WINMAC_AMBIENT_FLOOR=0 WINMAC_AMBIENT_MIX=0.2,1.2,0.1,0.7"),
+        vari("A la mitad (prueba)", "WINMAC_AMBIENT=estimate:0.5 WINMAC_AMBIENT_FLOOR=0.05"),
+        vari("Sin luz estimada (prueba)", "WINMAC_AMBIENT=0")], porPerfil: [0, 0, 0]),
     Ajuste(nombre: "Fisica del rio", opciones: [
         vari("Como ahora", ""), vari("La del juego", "WINMAC_TIME_STEP_MAX=")], porPerfil: [0, 0, 0]),
 ]
