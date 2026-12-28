@@ -66,6 +66,10 @@ let video: [Ajuste] = [
     Ajuste(nombre: "Imagenes intermedias", opciones: [
         vari("Normal", ""), vari("Bordes anchos (prueba)", "WINMAC_METALFX_FG_PRESERVE=0"),
         vari("Metodo de antes", "WINMAC_METALFX_FG_PROJECT=0")], porPerfil: [0, 0, 0]),
+    Ajuste(nombre: "Brillo de personajes", opciones: [
+        vari("Como hasta ahora", "WINMAC_AMBIENT_FLOOR=0.10 WINMAC_AMBIENT_MIX=0.2,1.2,0.2,1.5"),
+        vari("Menos", "WINMAC_AMBIENT_FLOOR=0.05 WINMAC_AMBIENT_MIX=0.2,1.2,0.2,1.0"),
+        vari("Minimo", "WINMAC_AMBIENT_FLOOR=0 WINMAC_AMBIENT_MIX=0.2,1.2,0.1,0.7")], porPerfil: [0, 0, 0]),
     Ajuste(nombre: "Fisica del rio", opciones: [
         vari("Como ahora", ""), vari("La del juego", "WINMAC_TIME_STEP_MAX=")], porPerfil: [0, 0, 0]),
 ]
@@ -75,7 +79,6 @@ let fijos = [
     "WINMAC_STREAM_BUDGET=3500", "WINMAC_METAL_GOVERNOR=1", "WINMAC_PROMPTS=playstation",
     "WINMAC_METAL_DISPLAY_SYNC=1",
     "WINMAC_NATIVE_ATOMICS=0", "WINMAC_MTL4_ALIAS_VISIBILITY=0",
-    "WINMAC_AMBIENT_FLOOR=0.10", "WINMAC_AMBIENT_MIX=0.2,1.2,0.2,1.5",
 ]
 
 let graficos: [Ajuste] = [
@@ -612,7 +615,8 @@ final class Lanzador: NSObject, NSApplicationDelegate {
                         "Colchon de sonido": "colchon", "Limite de FPS": "limite",
                         "Prioridad de hilos (v0.1.18)": "prioridad",
                         "Lectura del mando": "mando", "Cola Metal 4": "metal4",
-                        "Imagenes intermedias": "intermedias"]
+                        "Imagenes intermedias": "intermedias",
+                        "Brillo de personajes": "brillo"]
         for (i, a) in todos.enumerated() {
             if let corto = anotados[a.nombre] { etiqueta += " \(corto)=\(a.opciones[menus[i].indexOfSelectedItem].nombre)" }
         }
