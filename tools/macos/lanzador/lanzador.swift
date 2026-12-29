@@ -59,7 +59,7 @@ let video: [Ajuste] = [
     Ajuste(nombre: "Prioridad de hilos (v0.1.18)", opciones: [
         vari("No", ""), vari("Si (prueba)", "WINMAC_METAL_THREAD_PRIORITY=1")], porPerfil: [0, 0, 0]),
     Ajuste(nombre: "Lectura del mando", opciones: [
-        vari("Normal", ""), vari("PS4/PS5 nativa (prueba)", "WINMAC_DUALSENSE=1 WINMAC_DUALSENSE_FEEDBACK=0"),
+        vari("Normal", ""), vari("PS4/PS5 nativa (prueba)", "WINMAC_DUALSENSE=1 WINMAC_DUALSENSE_FEEDBACK=0 WINMAC_NATIVE_ANY_PAD=1"),
         vari("Directa (prueba)", "WINMAC_XINPUT_ASYNC=0")], porPerfil: [0, 0, 0]),
     Ajuste(nombre: "Cola Metal 4", opciones: [
         vari("No (como hasta ahora)", "WINMAC_METAL4_CMD=0"), vari("Si (prueba)", "WINMAC_METAL4_CMD=1")], porPerfil: [0, 0, 0]),
@@ -72,6 +72,9 @@ let video: [Ajuste] = [
         vari("Minimo", "WINMAC_AMBIENT_FLOOR=0 WINMAC_AMBIENT_MIX=0.2,1.2,0.1,0.7"),
         vari("A la mitad (prueba)", "WINMAC_AMBIENT=estimate:0.5 WINMAC_AMBIENT_FLOOR=0.05"),
         vari("Sin luz estimada (prueba)", "WINMAC_AMBIENT=0")], porPerfil: [0, 0, 0]),
+    Ajuste(nombre: "Caras (v0.1.21)", opciones: [
+        vari("Como el juego", ""), vari("Mas claras", "WINMAC_HAIR_BLUR=0.5"),
+        vari("Sin desenfoque (prueba)", "WINMAC_HAIR_BLUR=0")], porPerfil: [0, 0, 0]),
     Ajuste(nombre: "Fisica del rio", opciones: [
         vari("Como ahora", ""), vari("La del juego", "WINMAC_TIME_STEP_MAX=")], porPerfil: [0, 0, 0]),
 ]
@@ -618,7 +621,8 @@ final class Lanzador: NSObject, NSApplicationDelegate {
                         "Prioridad de hilos (v0.1.18)": "prioridad",
                         "Lectura del mando": "mando", "Cola Metal 4": "metal4",
                         "Imagenes intermedias": "intermedias",
-                        "Brillo de personajes": "brillo"]
+                        "Brillo de personajes": "brillo",
+                        "Caras (v0.1.21)": "caras"]
         for (i, a) in todos.enumerated() {
             if let corto = anotados[a.nombre] { etiqueta += " \(corto)=\(a.opciones[menus[i].indexOfSelectedItem].nombre)" }
         }
